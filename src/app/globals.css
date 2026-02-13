@@ -1,110 +1,87 @@
 @import "tailwindcss";
 
-/* --------------------------------------------------
-   DESIGN TOKENS (LIGHT FIRST)
--------------------------------------------------- */
 :root {
-  /* Background & Surface */
-  --background: 245 245 245;
-  /* #f5f5f5 */
-  --surface: 255 255 255;
-  /* white */
-  --surface-muted: 243 244 246;
-  /* gray-100 */
-  --border: 229 231 235;
-  /* gray-200 */
+  /* ❄️ Base Theme */
+  --background: #ffffff;
+  /* Deep dark navy background */
+  --foreground: #F4F7FA;
+  /* Snow white text */
 
-  /* Text */
-  --foreground: 17 24 39;
-  /* gray-900 */
-  --text-muted: 107 114 128;
-  /* gray-500 */
+  /* ❄️ Primary Ice Palette */
+  --primary: #6F93B8;
+  /* Steel Blue */
+  --primary-light: #CFE6F7;
+  /* Light Ice Blue */
+  --primary-soft: #A9C7E3;
+  /* Soft Frost Blue */
+  --primary-dark: #3F5F7F;
+  /* Deep Cold Blue */
+  --primary-navy: #1E2F44;
+  /* Dark Navy */
 
-  /* Brand - Orange */
-  --primary: 249 117 24;
-  /* #f97518 */
-  --primary-hover: 234 90 0;
-  /* slightly darker orange for hover */
-  --primary-light-1: 255 159 89;
-  --primary-light-2: 255 200 150;
-  --primary-light-3: 255 235 210;
+  /* ❄️ Snow Tones */
+  --snow: #F4F7FA;
+  --snow-soft: #E6EBF0;
 }
 
-/* --------------------------------------------------
-   DARK MODE (OPTIONAL)
--------------------------------------------------- */
-.dark {
-  --background: 11 15 20;
-  --surface: 17 24 39;
-  --surface-muted: 31 41 55;
-  --border: 55 65 81;
-
-  --foreground: 229 231 235;
-  --text-muted: 156 163 175;
-
-  /* Optional: orange in dark mode */
-  --primary: 249 117 24;
-  --primary-hover: 234 90 0;
-}
-
-/* --------------------------------------------------
-   NEXT.JS THEME BRIDGE
--------------------------------------------------- */
 @theme inline {
-  --color-background: rgb(var(--background));
-  --color-foreground: rgb(var(--foreground));
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-light: var(--primary-light);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-dark: var(--primary-dark);
+  --color-primary-navy: var(--primary-navy);
+
+  --color-snow: var(--snow);
+  --color-snow-soft: var(--snow-soft);
+
+  --font-sans: var(--font-geist-sans, Arial, Helvetica, sans-serif);
+  --font-mono: var(--font-geist-mono, monospace);
 }
 
-/* --------------------------------------------------
-   BASE BODY ONLY
--------------------------------------------------- */
-body {
-  background: rgb(var(--background));
-  color: rgb(var(--foreground));
-  font-family: var(--font-sans), system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
+/* Hide scrollbar for Chrome, Safari and Opera */
+::-webkit-scrollbar {
+  display: none;
 }
 
-/* --------------------------------------------------
-   UTILITY: HIDE SCROLLBAR
--------------------------------------------------- */
-.hide-scrollbar {
+/* Hide scrollbar for IE, Edge and Firefox */
+html {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
 
-.hide-scrollbar::-webkit-scrollbar {
-  display: none;
+body {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
 }
 
-/* --------------------------------------------------
-   BUTTON STYLING
--------------------------------------------------- */
-.btn {
-  background-color: rgb(var(--primary));
-  color: white;
-  transition: background-color 0.2s ease-in-out;
+/* ❄️ Optional: Ice Gradient Utility */
+.ice-gradient {
+  background: linear-gradient(135deg,
+      #1E2F44 0%,
+      #3F5F7F 50%,
+      #6F93B8 100%);
 }
 
-.btn:hover {
-  background-color: rgb(var(--primary-hover));
+/* Performance optimizations */
+[data-aos] {
+  will-change: transform, opacity;
 }
 
-/* --------------------------------------------------
-   ANIMATION
--------------------------------------------------- */
-@keyframes slide-in {
-  0% {
-    transform: translateY(100%) scale(0.95);
-    opacity: 0;
-  }
+img {
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: crisp-edges;
+}
 
-  100% {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-  }
+.particles-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
 }
 
 .animate-slide-in {

@@ -1,61 +1,89 @@
-// src/api/UserApi.ts
 import API from "@/config/ApiConfig";
 import { AxiosError } from "axios";
-import { IUser } from "./AuthApi";
 
-const handleError = (error: unknown): never => {
-    if (error instanceof AxiosError) {
-        const responseData = error.response?.data;
+/* ============================
+   TYPES
+============================ */
 
-        if (responseData?.details && Array.isArray(responseData.details)) {
-            const detailMessages = responseData.details
-                .map((detail: any) => detail.message || detail.msg)
-                .filter(Boolean)
-                .join(", ");
+export interface UserProfile {
+    _id: string;
+    fullName: string;
+    email: string;
+    profileImage?: string;
+    authProvider: "local" | "google";
+    createdAt: string;
+    updatedAt: string;
+}
 
-            throw new Error(detailMessages || responseData.message || "Validation error");
-        }
+interface ProfileResponse {
+    statusCode: number;
+    data: {
+        user: UserProfile;
+    };
+    message: string;
+}
 
-        const message =
-            responseData?.message || error.message || "Something went wrong";
+/* ============================
+   ERROR HANDLER
+============================ */
 
-        throw new Error(message);
-    }
+function handleApiError(error: unknown): never {
+    const axiosError = error as AxiosError<any>;
 
-    throw new Error("Something went wrong");
-};
+    const message =
+        axiosError.response?.data?.message ||
+        axiosError.response?.data?.error ||
+        axiosError.message ||
+        "Something went wrong";
 
-export const UserApi = {
-    getProfile: async (): Promise<IUser> => {
+    throw new Error(message);
+}
+
+/* ============================
+   USER API
+============================ */
+
+export const userApi = {
+    async getProfile(): Promise<UserProfile> {
         try {
-            const res = await API.get("/users/profile");
+            const res = await API.get<ProfileResponse>("/user/profile");
             return res.data.data.user;
         } catch (error) {
-            return handleError(error);
+            handleApiError(error);
         }
     },
 
-    updateProfile: async (data: {
-        fullName?: string;
-        profileImg?: File;
-    }): Promise<IUser> => {
+    async updateProfile(formData: FormData): Promise<UserProfile> {
         try {
-            const formData = new FormData();
-
-            if (data.fullName) {
-                formData.append("fullName", data.fullName);
-            }
-
-            if (data.profileImg) {
-                formData.append("profileImg", data.profileImg);
-            }
-
-            // Don't set Content-Type for FormData - axios will set it automatically with boundary
-            const res = await API.patch("/users/profile", formData);
+            const res = await API.put<ProfileResponse>(
+                "/user/profile",
+                formData,
+                {
+                    headers: {
+                        "Content-Type": "multipart/form-data",
+                    },
+                }
+            );
 
             return res.data.data.user;
         } catch (error) {
-            return handleError(error);
+            handleApiError(error);
+        }
+    },
+
+    async changePassword(
+        currentPassword: string,
+        newPassword: string,
+        confirmPassword: string
+    ): Promise<void> {
+        try {
+            await API.put("/user/update-password", {
+                currentPassword,
+                newPassword,
+                confirmPassword,
+            });
+        } catch (error) {
+            handleApiError(error);
         }
     },
 };

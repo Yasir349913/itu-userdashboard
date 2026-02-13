@@ -28,7 +28,7 @@ export default function Header() {
     };
 
     return (
-        <header className="sticky top-0 z-50 h-16 flex items-center justify-between px-6 border-b border-[rgb(var(--border))] bg-[rgb(var(--surface))] text-[rgb(var(--foreground))]">
+        <header className="sticky bg-[#fff] top-0 z-50 h-16 flex items-center justify-between px-6 border-b border-gray-200 text-black">
             {/* Left: Hamburger + Title */}
             <div className="flex items-center gap-4">
                 <button

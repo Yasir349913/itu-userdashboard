@@ -1,166 +1,208 @@
+import { authApi, User } from "@/api/AuthApi";
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
-import { IUser, IAuthResponse, AuthApi } from "../api/AuthApi";
+import { devtools, persist } from "zustand/middleware";
 
-interface RegisterPayload {
-    fullName: string;
-    email: string;
-    password: string;
-    confirmPassword: string;
-    profileImg?: File;
-}
+/* ============================
+   STATE TYPE
+============================ */
 
 interface AuthState {
-    user: IUser | null;
-    loading: boolean;
-    error: string | null;
+    user: User | null;
+    accessToken: string | null;
     isAuthenticated: boolean;
+    isLoading: boolean;
+    error: string | null;
+    fieldErrors: Record<string, string>;
+}
 
-    // Actions
-    setUser: (user: IUser) => void;
-    clearAuth: () => void;
+/* ============================
+   ACTION TYPE
+============================ */
 
-    register: (payload: RegisterPayload) => Promise<void>;
+interface AuthActions {
+    register: (formData: FormData) => Promise<void>;
     login: (email: string, password: string) => Promise<void>;
     googleLogin: (code: string) => Promise<void>;
     logout: () => Promise<void>;
-    updatePassword: (data: {
-        currentPassword: string;
-        newPassword: string;
-        confirmPassword: string;
-    }) => Promise<void>;
-    setPassword: (data: {
-        newPassword: string;
-        confirmPassword: string;
-    }) => Promise<void>;
+    setAccessToken: (token: string) => void;
+    clearAuth: () => void;
+    clearError: () => void;
+    setFieldErrors: (errors: Record<string, string>) => void;
+    clearFieldErrors: () => void;
 }
 
-export const useAuthStore = create<AuthState>()(
+/* ============================
+   INITIAL STATE
+============================ */
+
+const initialState: AuthState = {
+    user: null,
+    accessToken: null,
+    isAuthenticated: false,
+    isLoading: false,
+    error: null,
+    fieldErrors: {},
+};
+
+/* ============================
+   STORE
+============================ */
+
+export const useAuthStore = create<AuthState & AuthActions>()(
     persist(
-        (set, get) => ({
-            user: null,
-            loading: false,
-            error: null,
-            isAuthenticated: false,
+        devtools((set, get) => ({
+            ...initialState,
 
-            setUser: (user) => set({ user, isAuthenticated: !!user }),
-            clearAuth: () =>
-                set({
-                    user: null,
-                    isAuthenticated: false,
-                    error: null,
-                }),
+            /* ============================
+               REGISTER
+            ============================ */
+            register: async (formData) => {
+                set({ isLoading: true, error: null, fieldErrors: {} });
 
-            register: async (payload) => {
                 try {
-                    set({ loading: true, error: null });
-                    const data: IAuthResponse = await AuthApi.register(payload);
+                    const { user, accessToken } = await authApi.register(formData);
+
                     set({
-                        user: data.user,
+                        user,
+                        accessToken,
                         isAuthenticated: true,
+                        isLoading: false,
+                        error: null,
+                        fieldErrors: {},
                     });
-                } catch (err) {
-                    const errorMessage =
-                        err instanceof Error ? err.message : "Registration failed";
-                    set({ error: errorMessage });
-                    throw err;
-                } finally {
-                    set({ loading: false });
+                } catch (error: any) {
+                    // Check if error contains field-specific errors
+                    if (error.fieldErrors && typeof error.fieldErrors === 'object') {
+                        set({
+                            fieldErrors: error.fieldErrors,
+                            error: null, // Don't show generic error if field errors exist
+                            isLoading: false,
+                        });
+                    } else {
+                        set({
+                            error: error.message,
+                            isLoading: false,
+                        });
+                    }
                 }
             },
 
-            login: async (email: string, password: string) => {
+            /* ============================
+               LOGIN
+            ============================ */
+            login: async (email, password) => {
+                set({ isLoading: true, error: null, fieldErrors: {} });
+
                 try {
-                    set({ loading: true, error: null });
-                    const data: IAuthResponse = await AuthApi.login(email, password);
+                    const { user, accessToken } = await authApi.login(email, password);
+
                     set({
-                        user: data.user,
+                        user,
+                        accessToken,
                         isAuthenticated: true,
+                        isLoading: false,
+                        error: null,
+                        fieldErrors: {},
                     });
-                } catch (err) {
-                    const errorMessage =
-                        err instanceof Error ? err.message : "Login failed";
-                    set({ error: errorMessage });
-                    throw err;
-                } finally {
-                    set({ loading: false });
+                } catch (error: any) {
+                    if (error.fieldErrors && typeof error.fieldErrors === 'object') {
+                        set({
+                            fieldErrors: error.fieldErrors,
+                            error: null, // Don't show generic error if field errors exist
+                            isLoading: false,
+                        });
+                    } else {
+                        set({
+                            error: error.message,
+                            isLoading: false,
+                        });
+                    }
                 }
             },
 
-            googleLogin: async (code: string) => {
+            /* ============================
+               GOOGLE LOGIN
+            ============================ */
+            googleLogin: async (code) => {
+                set({ isLoading: true, error: null });
+
                 try {
-                    set({ loading: true, error: null });
-                    const data: IAuthResponse = await AuthApi.googleLogin(code);
+                    const { user, accessToken } = await authApi.googleLogin(code);
+
                     set({
-                        user: data.user,
+                        user,
+                        accessToken,
                         isAuthenticated: true,
+                        isLoading: false,
+                        error: null,
                     });
-                } catch (err) {
-                    const errorMessage =
-                        err instanceof Error ? err.message : "Google login failed";
-                    set({ error: errorMessage });
-                    throw err;
-                } finally {
-                    set({ loading: false });
+                } catch (error: any) {
+                    set({
+                        error: error.message,
+                        isLoading: false,
+                    });
                 }
             },
 
+            /* ============================
+               LOGOUT
+            ============================ */
             logout: async () => {
                 try {
-                    set({ loading: true, error: null });
-                    await AuthApi.logout();
-                    get().clearAuth();
-                } catch (err) {
-                    const errorMessage =
-                        err instanceof Error ? err.message : "Logout failed";
-                    set({ error: errorMessage });
-                    throw err;
-                } finally {
-                    set({ loading: false });
+                    await authApi.logout();
+                } catch {
+                    // even if backend fails, clear frontend
+                }
+
+                set({ ...initialState });
+            },
+
+            /* ============================
+               TOKEN SETTER
+            ============================ */
+            setAccessToken: (token) => {
+                if (get().accessToken !== token) {
+                    set({ accessToken: token });
                 }
             },
 
+            /* ============================
+               CLEAR AUTH
+            ============================ */
+            clearAuth: () => {
+                set({ ...initialState });
+            },
 
-
-            updatePassword: async (data) => {
-                try {
-                    set({ loading: true, error: null });
-                    await AuthApi.updatePassword(data);
-                } catch (err) {
-                    const errorMessage =
-                        err instanceof Error ? err.message : "Failed to update password";
-                    set({ error: errorMessage });
-                    throw err;
-                } finally {
-                    set({ loading: false });
+            /* ============================
+               CLEAR ERROR
+            ============================ */
+            clearError: () => {
+                if (get().error) {
+                    set({ error: null });
                 }
             },
 
-            setPassword: async (data) => {
-                try {
-                    set({ loading: true, error: null });
-                    await AuthApi.setPassword(data);
-                } catch (err) {
-                    const errorMessage =
-                        err instanceof Error ? err.message : "Failed to set password";
-                    set({ error: errorMessage });
-                    throw err;
-                } finally {
-                    set({ loading: false });
-                }
+            /* ============================
+               SET FIELD ERRORS
+            ============================ */
+            setFieldErrors: (errors) => {
+                set({ fieldErrors: errors });
             },
-        }),
+
+            /* ============================
+               CLEAR FIELD ERRORS
+            ============================ */
+            clearFieldErrors: () => {
+                set({ fieldErrors: {} });
+            },
+        })),
         {
             name: "auth-storage",
             partialize: (state) => ({
                 user: state.user,
+                accessToken: state.accessToken,
+                isAuthenticated: state.isAuthenticated,
             }),
-            onRehydrateStorage: () => (state) => {
-                // After rehydration, ensure isAuthenticated matches user state
-                if (state) {
-                    state.isAuthenticated = !!state.user;
-                }
-            },
         }
     )
 );

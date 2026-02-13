@@ -1,160 +1,127 @@
-// src/api/AuthApi.ts
 import API from "@/config/ApiConfig";
 import { AxiosError } from "axios";
 
-export interface IUser {
-    id: string;
+/* ============================
+   TYPES
+============================ */
+
+export interface User {
+    _id: string;
     fullName: string;
     email: string;
     profileImage?: string;
-    role?: string;
-    authProvider?: "email" | "google";
+    authProvider: "local" | "google";
+    createdAt: string;
 }
 
-export interface IAuthResponse {
-    user: IUser;
-    accessToken: string;
-    refreshToken: string;
+interface AuthResponse {
+    statusCode: number;
+    data: {
+        user: User;
+        accessToken: string;
+        refreshToken: string;
+    };
+    message: string;
 }
 
-const handleError = (error: unknown): never => {
-    if (error instanceof AxiosError) {
-        const responseData = error.response?.data;
+interface RefreshResponse {
+    statusCode: number;
+    data: {
+        accessToken: string;
+    };
+    message: string;
+}
 
-        // If there are validation details, format them
-        if (responseData?.details && Array.isArray(responseData.details)) {
-            const detailMessages = responseData.details
-                .map((detail: any) => detail.message || detail.msg)
-                .filter(Boolean)
-                .join(', ');
+interface CustomError extends Error {
+    fieldErrors?: Record<string, string>;
+}
 
-            throw new Error(detailMessages || responseData.message || "Validation Error");
-        }
+function handleApiError(error: unknown): never {
+    const axiosError = error as AxiosError<any>;
 
-        // Otherwise use the general message
-        const message = responseData?.message || error.message || "Something went wrong";
-        throw new Error(message);
+    const customError: CustomError = new Error(
+        axiosError.response?.data?.message ||
+        axiosError.response?.data?.error ||
+        axiosError.message ||
+        "Something went wrong"
+    );
+
+    // Convert backend details array to fieldErrors object
+    if (axiosError.response?.data?.details && Array.isArray(axiosError.response.data.details)) {
+        const fieldErrors: Record<string, string> = {};
+        axiosError.response.data.details.forEach((detail: any) => {
+            if (detail.field && detail.message) {
+                fieldErrors[detail.field] = detail.message;
+            }
+        });
+        customError.fieldErrors = fieldErrors;
     }
-    throw new Error("Something went wrong");
-};
+    // Also check for direct errors object
+    else if (axiosError.response?.data?.errors && typeof axiosError.response.data.errors === 'object') {
+        customError.fieldErrors = axiosError.response.data.errors;
+    }
 
-export const AuthApi = {
-    register: async (data: {
-        fullName: string;
-        email: string;
-        password: string;
-        confirmPassword: string;
-        profileImg?: File;
-    }): Promise<IAuthResponse> => {
+    throw customError;
+}
+
+/* ============================
+   AUTH API CALLS
+============================ */
+
+export const authApi = {
+    async register(formData: FormData): Promise<AuthResponse["data"]> {
         try {
-            const formData = new FormData();
-            formData.append("fullName", data.fullName);
-            formData.append("email", data.email);
-            formData.append("password", data.password);
-            formData.append("confirmPassword", data.confirmPassword);
-            if (data.profileImg) formData.append("profileImg", data.profileImg);
-
-            // Debug logging
-            console.log("📤 Sending registration data:", {
-                fullName: data.fullName,
-                email: data.email,
-                password: "***",
-                confirmPassword: "***",
-                hasProfileImg: !!data.profileImg
+            const res = await API.post<AuthResponse>("/auth/register", formData, {
+                headers: {
+                    "Content-Type": "multipart/form-data",
+                },
             });
 
-            const res = await API.post("/auth/register", formData, {
-                headers: { "Content-Type": "multipart/form-data" },
+            return res.data.data;
+        } catch (error) {
+            handleApiError(error);
+        }
+    },
+
+    async login(email: string, password: string): Promise<AuthResponse["data"]> {
+        try {
+            const res = await API.post<AuthResponse>("/auth/login", {
+                email,
+                password,
             });
+
             return res.data.data;
         } catch (error) {
-            return handleError(error);
+            handleApiError(error);
         }
     },
 
-    login: async (email: string, password: string): Promise<IAuthResponse> => {
+    async googleLogin(code: string): Promise<AuthResponse["data"]> {
         try {
-            const res = await API.post("/auth/login", { email, password });
+            const res = await API.post<AuthResponse>("/auth/google", { code });
             return res.data.data;
         } catch (error) {
-            return handleError(error);
+            handleApiError(error);
         }
     },
 
-    googleLogin: async (code: string): Promise<IAuthResponse> => {
+    async refreshToken(refreshToken: string): Promise<string> {
         try {
-            const res = await API.post("/auth/google", { code });
-            return res.data.data;
+            const res = await API.post<RefreshResponse>("/auth/refresh-token", {
+                refreshToken,
+            });
+
+            return res.data.data.accessToken;
         } catch (error) {
-            return handleError(error);
+            handleApiError(error);
         }
     },
 
-    verifyEmail: async (token: string): Promise<IUser> => {
-        try {
-            const res = await API.post("/auth/verify-email", { token });
-            return res.data.data.user;
-        } catch (error) {
-            return handleError(error);
-        }
-    },
-
-    refreshToken: async (): Promise<{ accessToken: string }> => {
-        try {
-            const res = await API.post("/auth/refresh-token");
-            return res.data.data;
-        } catch (error) {
-            return handleError(error);
-        }
-    },
-
-    logout: async (): Promise<boolean> => {
+    async logout(): Promise<void> {
         try {
             await API.post("/auth/logout");
-            return true;
         } catch (error) {
-            return handleError(error);
-        }
-    },
-
-    forgotPassword: async (email: string): Promise<boolean> => {
-        try {
-            await API.post("/auth/forgot-password", { email });
-            return true;
-        } catch (error) {
-            return handleError(error);
-        }
-    },
-
-    resetPassword: async (data: {
-        email: string;
-        otp: string;
-        newPassword: string;
-        confirmPassword: string;
-    }): Promise<boolean> => {
-        try {
-            await API.post("/auth/reset-password", data);
-            return true;
-        } catch (error) {
-            return handleError(error);
-        }
-    },
-
-    updatePassword: async (data: { currentPassword: string; newPassword: string; confirmPassword: string }): Promise<boolean> => {
-        try {
-            await API.post("/auth/update-password", data);
-            return true;
-        } catch (error) {
-            return handleError(error);
-        }
-    },
-
-    setPassword: async (data: { newPassword: string; confirmPassword: string }): Promise<boolean> => {
-        try {
-            await API.post("/auth/set-password", data);
-            return true;
-        } catch (error) {
-            return handleError(error);
+            handleApiError(error);
         }
     },
 };

@@ -1,55 +1,137 @@
-// src/store/useUserStore.ts
+import { userApi, UserProfile } from "@/api/UserApi";
 import { create } from "zustand";
-import { IUser } from "@/api/AuthApi";
-import { UserApi } from "@/api/UserApi";
+import { devtools } from "zustand/middleware";
+
+/* ============================
+   STATE
+============================ */
 
 interface UserState {
-    user: IUser | null;
-    loading: boolean;
+    profile: UserProfile | null;
+    isLoading: boolean;
     error: string | null;
-
-    fetchProfile: () => Promise<void>;
-    updateProfile: (data: {
-        fullName?: string;
-        profileImage?: File;
-    }) => Promise<void>;
-
-    clearUser: () => void;
 }
 
-export const useUserStore = create<UserState>((set) => ({
-    user: null,
-    loading: false,
+/* ============================
+   ACTIONS
+============================ */
+
+interface UserActions {
+    fetchProfile: () => Promise<void>;
+    updateProfile: (formData: FormData) => Promise<void>;
+    changePassword: (
+        currentPassword: string,
+        newPassword: string,
+        confirmPassword: string
+    ) => Promise<void>;
+    clearError: () => void;
+    resetUser: () => void;
+}
+
+/* ============================
+   INITIAL STATE
+============================ */
+
+const initialState: UserState = {
+    profile: null,
+    isLoading: false,
     error: null,
+};
 
-    fetchProfile: async () => {
-        try {
-            set({ loading: true, error: null });
-            const user = await UserApi.getProfile();
-            set({ user });
-        } catch (err) {
-            const message =
-                err instanceof Error ? err.message : "Failed to fetch profile";
-            set({ error: message });
-        } finally {
-            set({ loading: false });
-        }
-    },
+/* ============================
+   STORE
+============================ */
 
-    updateProfile: async (data) => {
-        try {
-            set({ loading: true, error: null });
-            const updatedUser = await UserApi.updateProfile(data);
-            set({ user: updatedUser });
-        } catch (err) {
-            const message =
-                err instanceof Error ? err.message : "Profile update failed";
-            set({ error: message });
-            throw err;
-        } finally {
-            set({ loading: false });
-        }
-    },
+export const useUserStore = create<UserState & UserActions>()(
+    devtools((set, get) => ({
+        ...initialState,
 
-    clearUser: () => set({ user: null, error: null }),
-}));
+        /* ============================
+           FETCH PROFILE
+        ============================ */
+        fetchProfile: async () => {
+            if (get().isLoading) return;
+
+            set({ isLoading: true, error: null });
+
+            try {
+                const profile = await userApi.getProfile();
+
+                // Avoid unnecessary re-render
+                if (JSON.stringify(get().profile) !== JSON.stringify(profile)) {
+                    set({ profile });
+                }
+
+                set({ isLoading: false });
+            } catch (error: any) {
+                set({
+                    error: error.message,
+                    isLoading: false,
+                });
+            }
+        },
+
+        /* ============================
+           UPDATE PROFILE
+        ============================ */
+        updateProfile: async (formData) => {
+            set({ isLoading: true, error: null });
+
+            try {
+                const updatedProfile = await userApi.updateProfile(formData);
+
+                set({
+                    profile: updatedProfile,
+                    isLoading: false,
+                });
+            } catch (error: any) {
+                set({
+                    error: error.message,
+                    isLoading: false,
+                });
+            }
+        },
+
+        /* ============================
+           CHANGE PASSWORD
+        ============================ */
+        changePassword: async (
+            currentPassword,
+            newPassword,
+            confirmPassword
+        ) => {
+            set({ isLoading: true, error: null });
+
+            try {
+                await userApi.changePassword(
+                    currentPassword,
+                    newPassword,
+                    confirmPassword
+                );
+
+                set({ isLoading: false });
+            } catch (error: any) {
+                set({
+                    error: error.message,
+                    isLoading: false,
+                });
+            }
+        },
+
+        /* ============================
+           CLEAR ERROR
+        ============================ */
+        clearError: () => {
+            if (get().error) {
+                set({ error: null });
+            }
+        },
+
+        /* ============================
+           RESET
+        ============================ */
+        resetUser: () => {
+            set({ ...initialState });
+        },
+    }))
+);

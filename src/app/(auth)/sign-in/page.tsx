@@ -1,7 +1,6 @@
 'use client'
 import React from 'react';
 import SignInForm from '@/components/authComponents/SignInForm';
-import MovingCards from '@/components/common/MovingCards';
 
 const Page = () => {
     return (
@@ -9,7 +8,6 @@ const Page = () => {
             <div className="relative flex flex-col justify-center w-full h-screen lg:flex-row sm:p-0">
                 {/* Login form */}
                 <SignInForm />
-                <MovingCards />
             </div>
         </div>
     );

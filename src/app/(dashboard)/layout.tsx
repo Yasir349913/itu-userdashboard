@@ -4,29 +4,27 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Header from "@/components/layout/Header";
 import Sidebar from "@/components/layout/SideBar";
-import { useUIStore } from "@/store/sidebar.store";
 import { useAuthStore } from "@/store/auth.store";
+import { useUIStore } from "@/store/sidebar.store";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
     const router = useRouter();
     const { sidebarOpen, setSidebarOpen } = useUIStore();
     const { isAuthenticated, user, clearAuth } = useAuthStore();
-    const [isChecking, setIsChecking] = useState(true);
+    const [mounted, setMounted] = useState(false);
 
     useEffect(() => {
-        // Wait for store to hydrate from localStorage
-        const timer = setTimeout(() => {
-            setIsChecking(false);
+        // Only set mounted flag after component mounts (allows hydration)
+        setMounted(true);
+    }, []);
 
-            // Check if user is authenticated
-            if (!isAuthenticated || !user) {
-                console.log("🔒 Not authenticated, redirecting to sign-in...");
-                router.push("/sign-in");
-            }
-        }, 100);
-
-        return () => clearTimeout(timer);
-    }, [isAuthenticated, user, router]);
+    useEffect(() => {
+        // Check auth only after mounting to allow store hydration
+        if (mounted && !isAuthenticated && !user) {
+            console.log("🔒 Not authenticated, redirecting to sign-in...");
+            router.push("/sign-in");
+        }
+    }, [mounted, isAuthenticated, user, router]);
 
     // Listen for storage changes (e.g., auth cleared in another tab or by API interceptor)
     useEffect(() => {
@@ -42,13 +40,25 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         return () => window.removeEventListener("storage", handleStorageChange);
     }, [clearAuth, router]);
 
-    // Show loading while checking authentication
-    if (isChecking || !isAuthenticated || !user) {
+    // Show loading while checking authentication on mount
+    if (!mounted) {
         return (
             <div className="min-h-screen bg-[rgb(var(--background))] flex items-center justify-center">
                 <div className="text-center">
                     <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[rgb(var(--primary))] mx-auto"></div>
                     <p className="mt-4 text-[rgb(var(--text-muted))]">Loading...</p>
+                </div>
+            </div>
+        );
+    }
+
+    // If not authenticated after mount, show loading (redirect will happen)
+    if (!isAuthenticated || !user) {
+        return (
+            <div className="min-h-screen bg-[rgb(var(--background))] flex items-center justify-center">
+                <div className="text-center">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[rgb(var(--primary))] mx-auto"></div>
+                    <p className="mt-4 text-[rgb(var(--text-muted))]">Redirecting...</p>
                 </div>
             </div>
         );
