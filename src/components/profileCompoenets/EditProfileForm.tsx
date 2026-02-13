@@ -176,7 +176,7 @@ const EditProfileForm = memo(function EditProfileForm() {
                 <button
                     type="submit"
                     disabled={isLoading || !isDirty}
-                        className="px-5 py-2.5 rounded-xl text-sm font-semibold bg-linear-to-r from-primary-dark to-primary text-white
+                    className="px-5 py-2.5 rounded-xl text-sm font-semibold bg-linear-to-r from-primary-dark to-primary text-white
             hover:opacity-90 active:scale-95 transition-all duration-150
             disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100
             flex items-center gap-2"
