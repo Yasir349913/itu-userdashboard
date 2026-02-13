@@ -13,7 +13,16 @@ const API: AxiosInstance = axios.create({
 API.interceptors.request.use(
     (config: InternalAxiosRequestConfig): InternalAxiosRequestConfig => {
         // httpOnly cookies are automatically sent by browser when withCredentials: true
-        // No need to manually add Authorization header
+        // If the backend expects a bearer token, attach it when available.
+        try {
+            const { useAuthStore } = require("@/store/auth.store");
+            const { accessToken } = useAuthStore.getState();
+            if (accessToken && !config.headers.Authorization) {
+                config.headers.Authorization = `Bearer ${accessToken}`;
+            }
+        } catch (e) {
+            console.error("Failed to read auth token:", e);
+        }
         return config;
     },
     (error: AxiosError) => Promise.reject(error)
