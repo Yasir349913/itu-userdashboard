@@ -2,25 +2,32 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuthStore } from "@/store/auth.store";
 import { Popup } from "@/components/common/PopUp";
+import { useGoogleSignIn } from "@/hooks/useGoogleSignIn";
 
 /* ============================
-   SNOWFLAKE SVG
+   LOGO MARK
 ============================ */
-const Snowflake = ({ className, style }: { className?: string; style?: React.CSSProperties }) => (
-    <svg className={className} style={style} viewBox="0 0 24 24" fill="currentColor">
-        <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" fill="none" />
-        <circle cx="12" cy="12" r="2" fill="currentColor" />
-    </svg>
+const LogoMark = () => (
+    <div style={{ width: "40px", height: "40px", borderRadius: "8px", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <Image
+            src="/logo.png"
+            alt="Taakra Logo"
+            width={40}
+            height={40}
+            className="object-contain"
+        />
+    </div>
 );
 
 /* ============================
    GOOGLE ICON
 ============================ */
 const GoogleIcon = () => (
-    <svg viewBox="0 0 24 24" className="w-4 h-4">
+    <svg viewBox="0 0 24 24" width="18" height="18">
         <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4" />
         <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
         <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
@@ -43,7 +50,7 @@ const FloatingInput = ({ label, error, id, ...props }: InputProps) => {
     const isPassword = props.type === "password";
 
     return (
-        <div className="relative group">
+        <div className="relative">
             <input
                 id={id}
                 {...props}
@@ -51,46 +58,69 @@ const FloatingInput = ({ label, error, id, ...props }: InputProps) => {
                 onFocus={(e) => { setFocused(true); props.onFocus?.(e); }}
                 onBlur={(e) => { setFocused(false); props.onBlur?.(e); }}
                 placeholder=" "
-                className={`
-          peer w-full bg-transparent border rounded-xl px-4 pt-5 pb-2 text-sm text-primary-navy
-          outline-none transition-all duration-300
-          ${isPassword ? "pr-10" : ""}
-          ${error
-                        ? "border-red-400 bg-red-50/40"
+                style={{
+                    width: "100%",
+                    background: focused ? "#FAFAFA" : "#F5F5F5",
+                    border: error
+                        ? "1.5px solid #DC2626"
                         : focused
-                            ? "border-primary bg-primary-light/20 shadow-[0_0_0_3px_rgba(111,147,184,0.15)]"
-                            : "border-snow-soft bg-snow/60 hover:border-primary-soft"
-                    }
-        `}
+                            ? "1.5px solid #A9C7E3"
+                            : "1.5px solid #E5E5E5",
+                    borderRadius: "10px",
+                    padding: "22px 16px 8px",
+                    fontSize: "14px",
+                    color: "#111111",
+                    outline: "none",
+                    transition: "all 0.2s ease",
+                    boxShadow: focused ? "0 0 0 3px rgba(169,199,227,0.18)" : "none",
+                    paddingRight: isPassword ? "52px" : "16px",
+                }}
             />
             <label
                 htmlFor={id}
-                className={`
-          absolute left-4 transition-all duration-200 pointer-events-none select-none
-          ${focused || hasValue
-                        ? "top-1.5 text-[10px] font-semibold tracking-wider uppercase"
-                        : "top-1/2 -translate-y-1/2 text-sm"
-                    }
-          ${error ? "text-red-400" : focused ? "text-primary" : "text-primary-soft"}
-        `}
+                style={{
+                    position: "absolute",
+                    left: "16px",
+                    pointerEvents: "none",
+                    transition: "all 0.18s ease",
+                    ...(focused || hasValue
+                        ? { top: "7px", fontSize: "10px", fontWeight: 600, letterSpacing: "0.07em", textTransform: "uppercase" as const, color: error ? "#DC2626" : focused ? "#5A8AB0" : "#999" }
+                        : { top: "50%", transform: "translateY(-50%)", fontSize: "13.5px", color: "#999" }
+                    ),
+                }}
             >
                 {label}
             </label>
 
-            {/* Show/hide toggle for password */}
             {isPassword && (
                 <button
                     type="button"
                     tabIndex={-1}
                     onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-primary-soft hover:text-primary transition-colors duration-150 text-xs font-semibold select-none"
+                    style={{
+                        position: "absolute",
+                        right: "14px",
+                        top: "50%",
+                        transform: "translateY(-50%)",
+                        fontSize: "10px",
+                        fontWeight: 700,
+                        letterSpacing: "0.1em",
+                        color: "#999",
+                        background: "none",
+                        border: "none",
+                        cursor: "pointer",
+                        padding: "4px",
+                        transition: "color 0.15s",
+                    }}
+                    onMouseEnter={e => (e.currentTarget.style.color = "#111")}
+                    onMouseLeave={e => (e.currentTarget.style.color = "#999")}
                 >
                     {showPassword ? "HIDE" : "SHOW"}
                 </button>
             )}
 
             {error && (
-                <p className="mt-1 text-[11px] text-red-400 pl-1 flex items-center gap-1">
+                <p style={{ margin: "5px 0 0 2px", fontSize: "11px", color: "#DC2626", display: "flex", alignItems: "center", gap: "4px" }}>
                     <span>⚠</span> {error}
                 </p>
             )}
@@ -113,9 +143,8 @@ export default function SignInForm() {
     const [popupType, setPopupType] = useState<"success" | "error" | "info">("error");
     const [popupMessage, setPopupMessage] = useState("");
 
-    useEffect(() => { setMounted(true); }, []);
+    useEffect(() => { setTimeout(() => setMounted(true), 40); }, []);
 
-    // Show error popup when there are field errors (priority)
     useEffect(() => {
         if (Object.keys(fieldErrors).length > 0) {
             const errorList = Object.entries(fieldErrors)
@@ -127,7 +156,6 @@ export default function SignInForm() {
         }
     }, [fieldErrors]);
 
-    // Show error popup for general errors ONLY if no field errors
     useEffect(() => {
         if (error && Object.keys(fieldErrors).length === 0) {
             setPopupMessage(error);
@@ -136,17 +164,24 @@ export default function SignInForm() {
         }
     }, [error, fieldErrors]);
 
-    // Handle Google OAuth callback code
     useEffect(() => {
-        const code = searchParams.get("code");
-        if (code) {
-            googleLogin(code).then(() => {
-                router.replace("/dashboard");
-            });
+        const error = searchParams.get("error");
+        if (error) {
+            setPopupMessage(`Google authentication error: ${error}`);
+            setPopupType("error");
+            setPopupOpen(true);
         }
     }, [searchParams]);
 
-    // Redirect when authenticated
+    useGoogleSignIn({
+        onSuccess: () => { router.push("/dashboard"); },
+        onError: (error) => {
+            setPopupMessage(error);
+            setPopupType("error");
+            setPopupOpen(true);
+        },
+    });
+
     useEffect(() => {
         if (isAuthenticated) router.push("/dashboard");
     }, [isAuthenticated]);
@@ -175,52 +210,143 @@ export default function SignInForm() {
         await login(formValues.email, formValues.password);
     };
 
-    const handleGoogleLogin = () => {
-        // Redirect to your Google OAuth initiation endpoint
-        const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID!;
-        const REDIRECT_URI = `${window.location.origin}/signin`;
-        const scope = "openid email profile";
-        const url = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${GOOGLE_CLIENT_ID}&redirect_uri=${encodeURIComponent(REDIRECT_URI)}&response_type=code&scope=${encodeURIComponent(scope)}&access_type=offline&prompt=consent`;
-        window.location.href = url;
-    };
-
     return (
-        <div className="min-h-screen w-full flex items-center justify-center relative overflow-hidden bg-linear-to-br from-[#1E2F44] via-[#2A4160] to-[#3F5F7F]">
-
-
+        <div style={{
+            minHeight: "100vh",
+            width: "100%",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "#FFFFFF",
+            fontFamily: "'DM Sans', 'Helvetica Neue', Arial, sans-serif",
+            position: "relative",
+            overflow: "hidden",
+        }}>
+            {/* Subtle background texture — top-right ice accent */}
+            <div style={{
+                position: "absolute",
+                top: "-120px",
+                right: "-120px",
+                width: "480px",
+                height: "480px",
+                borderRadius: "50%",
+                background: "radial-gradient(circle, #CFE6F7 0%, transparent 70%)",
+                opacity: 0.45,
+                pointerEvents: "none",
+            }} />
+            <div style={{
+                position: "absolute",
+                bottom: "-80px",
+                left: "-80px",
+                width: "320px",
+                height: "320px",
+                borderRadius: "50%",
+                background: "radial-gradient(circle, #A9C7E3 0%, transparent 70%)",
+                opacity: 0.22,
+                pointerEvents: "none",
+            }} />
 
             {/* ── Card ── */}
             <div
-                className={`relative z-10 w-full max-w-sm mx-4 rounded-3xl overflow-hidden transition-all duration-700 ${mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
                 style={{
-                    background: "rgba(244, 247, 250, 0.92)",
-                    backdropFilter: "blur(24px)",
-                    boxShadow: "0 32px 80px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.6)",
-                    border: "1px solid rgba(255,255,255,0.4)",
+                    position: "relative",
+                    zIndex: 10,
+                    width: "100%",
+                    maxWidth: "400px",
+                    margin: "0 16px",
+                    background: "#FFFFFF",
+                    borderRadius: "16px",
+                    border: "1px solid #E8E8E8",
+                    boxShadow: "0 2px 8px rgba(0,0,0,0.06), 0 16px 48px rgba(0,0,0,0.07)",
+                    opacity: mounted ? 1 : 0,
+                    transform: mounted ? "translateY(0)" : "translateY(12px)",
+                    transition: "opacity 0.5s ease, transform 0.5s ease",
+                    overflow: "hidden",
                 }}
             >
-                {/* Top frost bar */}
-                <div className="h-1.5 w-full bg-linear-to-r from-[#A9C7E3] via-[#6F93B8] to-[#3F5F7F]" />
+                {/* Top accent line */}
+                <div style={{
+                    height: "3px",
+                    background: "linear-gradient(90deg, #CFE6F7, #A9C7E3, #7AAECB)",
+                }} />
 
-                <div className="px-8 py-9">
+                <div style={{ padding: "40px 36px 36px" }}>
                     {/* Header */}
-                    <div className="text-center mb-8">
-                        <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-linear-to-br from-primary to-primary-light mb-3 shadow-lg shadow-primary/30">
-                            <Snowflake className="w-6 h-6 text-primary-navy" />
+                    <div style={{ marginBottom: "32px" }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "20px" }}>
+                            <LogoMark />
+                            <span style={{ fontSize: "16px", fontWeight: 700, color: "#111", letterSpacing: "-0.01em" }}>
+                                TAAKRA
+                            </span>
                         </div>
-                        <h1
-                            className="text-2xl font-bold text-primary-navy"
-                            style={{ fontFamily: "'Georgia', 'Times New Roman', serif", letterSpacing: "-0.02em" }}
-                        >
+                        <h1 style={{
+                            fontSize: "22px",
+                            fontWeight: 700,
+                            color: "#111111",
+                            margin: "0 0 6px",
+                            letterSpacing: "-0.03em",
+                            lineHeight: 1.2,
+                        }}>
                             Welcome back
                         </h1>
-                        <p className="text-xs text-primary-soft mt-1.5 tracking-wide">
-                            Sign in to continue your session
+                        <p style={{ fontSize: "13px", color: "#888", margin: 0, lineHeight: 1.5 }}>
+                            Sign in to your account to continue
                         </p>
                     </div>
 
+                    {/* Google Button */}
+                    <button
+                        type="button"
+                        onClick={() => {
+                            const googleBtn = document.querySelector<HTMLElement>("#googleSignInDiv [role='button']");
+                            googleBtn?.click();
+                        }}
+                        style={{
+                            width: "100%",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            gap: "10px",
+                            padding: "11px 16px",
+                            background: "#FFFFFF",
+                            border: "1.5px solid #E0E0E0",
+                            borderRadius: "10px",
+                            fontSize: "13.5px",
+                            fontWeight: 500,
+                            color: "#222",
+                            cursor: "pointer",
+                            marginBottom: "20px",
+                            transition: "all 0.18s ease",
+                            letterSpacing: "-0.01em",
+                        }}
+                        onMouseEnter={e => {
+                            (e.currentTarget as HTMLButtonElement).style.background = "#FAFAFA";
+                            (e.currentTarget as HTMLButtonElement).style.borderColor = "#C5C5C5";
+                            (e.currentTarget as HTMLButtonElement).style.boxShadow = "0 2px 8px rgba(0,0,0,0.07)";
+                        }}
+                        onMouseLeave={e => {
+                            (e.currentTarget as HTMLButtonElement).style.background = "#FFFFFF";
+                            (e.currentTarget as HTMLButtonElement).style.borderColor = "#E0E0E0";
+                            (e.currentTarget as HTMLButtonElement).style.boxShadow = "none";
+                        }}
+                    >
+                        <GoogleIcon />
+                        Continue with Google
+                    </button>
+                    {/* Hidden Google SDK div */}
+                    <div id="googleSignInDiv" style={{ display: "none" }} />
+
+                    {/* Divider */}
+                    <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "20px" }}>
+                        <div style={{ flex: 1, height: "1px", background: "#EBEBEB" }} />
+                        <span style={{ fontSize: "11px", color: "#BBBBBB", fontWeight: 500, letterSpacing: "0.06em", textTransform: "uppercase" }}>
+                            or
+                        </span>
+                        <div style={{ flex: 1, height: "1px", background: "#EBEBEB" }} />
+                    </div>
+
                     {/* Form */}
-                    <form onSubmit={handleSubmit} className="space-y-4">
+                    <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
                         <FloatingInput
                             id="email"
                             name="email"
@@ -231,73 +357,96 @@ export default function SignInForm() {
                             error={localFieldErrors.email || fieldErrors.email}
                             autoComplete="email"
                         />
-                        <FloatingInput
-                            id="password"
-                            name="password"
-                            type="password"
-                            label="Password"
-                            value={formValues.password}
-                            onChange={handleChange}
-                            error={localFieldErrors.password || fieldErrors.password}
-                            autoComplete="current-password"
-                        />
-
-                        {/* Forgot password */}
-                        <div className="flex justify-end -mt-1">
-                            <Link
-                                href="/forgot-password"
-                                className="text-xs text-primary hover:text-primary-dark font-medium transition-colors duration-150 hover:underline underline-offset-2"
-                            >
-                                Forgot password?
-                            </Link>
+                        <div>
+                            <FloatingInput
+                                id="password"
+                                name="password"
+                                type="password"
+                                label="Password"
+                                value={formValues.password}
+                                onChange={handleChange}
+                                error={localFieldErrors.password || fieldErrors.password}
+                                autoComplete="current-password"
+                            />
+                            {/* <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "6px" }}>
+                                <Link
+                                    href="/forgot-password"
+                                    style={{
+                                        fontSize: "12px",
+                                        color: "#888",
+                                        textDecoration: "none",
+                                        fontWeight: 500,
+                                        transition: "color 0.15s",
+                                    }}
+                                    onMouseEnter={e => (e.currentTarget.style.color = "#111")}
+                                    onMouseLeave={e => (e.currentTarget.style.color = "#888")}
+                                >
+                                    Forgot password?
+                                </Link>
+                            </div> */}
                         </div>
 
                         <button
                             type="submit"
                             disabled={isLoading}
-                            className="w-full py-3 rounded-xl text-sm font-semibold text-white tracking-wide transition-all duration-200 relative overflow-hidden group disabled:opacity-70 disabled:cursor-not-allowed mt-1"
                             style={{
-                                background: "linear-gradient(135deg, #1E2F44 0%, #3F5F7F 50%, #6F93B8 100%)",
-                                boxShadow: "0 4px 20px rgba(63, 95, 127, 0.4)",
+                                width: "100%",
+                                padding: "12px 16px",
+                                background: isLoading ? "#333" : "#111111",
+                                border: "none",
+                                borderRadius: "10px",
+                                fontSize: "13.5px",
+                                fontWeight: 600,
+                                color: "#FFFFFF",
+                                cursor: isLoading ? "not-allowed" : "pointer",
+                                letterSpacing: "-0.01em",
+                                transition: "all 0.18s ease",
+                                marginTop: "4px",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                gap: "8px",
+                                opacity: isLoading ? 0.75 : 1,
+                            }}
+                            onMouseEnter={e => {
+                                if (!isLoading) (e.currentTarget as HTMLButtonElement).style.background = "#222";
+                            }}
+                            onMouseLeave={e => {
+                                if (!isLoading) (e.currentTarget as HTMLButtonElement).style.background = "#111111";
                             }}
                         >
-                            <span className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
                             {isLoading ? (
-                                <span className="flex items-center justify-center gap-2">
-                                    <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none">
-                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                                <>
+                                    <svg style={{ animation: "spin 1s linear infinite", width: "14px", height: "14px" }}
+                                        viewBox="0 0 24 24" fill="none">
+                                        <circle cx="12" cy="12" r="10" stroke="rgba(255,255,255,0.3)" strokeWidth="3.5" />
+                                        <path d="M12 2a10 10 0 0 1 10 10" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" />
                                     </svg>
                                     Signing in…
-                                </span>
-                            ) : "Sign In"}
+                                </>
+                            ) : "Sign in"}
                         </button>
                     </form>
 
-                    {/* Divider */}
-                    <div className="flex items-center gap-3 my-5">
-                        <div className="flex-1 h-px bg-snow-soft" />
-                        <span className="text-[11px] text-primary-soft font-medium tracking-wider uppercase">or</span>
-                        <div className="flex-1 h-px bg-snow-soft" />
-                    </div>
-
-                    {/* Google */}
-                    <button
-                        type="button"
-                        onClick={handleGoogleLogin}
-                        disabled={isLoading}
-                        className="w-full py-2.5 rounded-xl text-sm font-medium text-primary-navy border border-snow-soft bg-white hover:bg-snow/80 hover:border-primary-soft hover:shadow-sm transition-all duration-200 flex items-center justify-center gap-2.5 disabled:opacity-60"
-                    >
-                        <GoogleIcon />
-                        Continue with Google
-                    </button>
-
                     {/* Footer */}
-                    <p className="text-center text-xs text-primary-soft mt-6">
+                    <p style={{
+                        textAlign: "center",
+                        fontSize: "12.5px",
+                        color: "#999",
+                        marginTop: "24px",
+                        marginBottom: 0,
+                    }}>
                         Don&apos;t have an account?{" "}
                         <Link
-                            href="/signup"
-                            className="text-primary font-semibold hover:text-primary-dark transition-colors duration-150 underline-offset-2 hover:underline"
+                            href="/sign-up"
+                            style={{
+                                color: "#111",
+                                fontWeight: 600,
+                                textDecoration: "none",
+                                borderBottom: "1px solid #111",
+                                paddingBottom: "1px",
+                                transition: "opacity 0.15s",
+                            }}
                         >
                             Create one
                         </Link>
@@ -320,6 +469,11 @@ export default function SignInForm() {
                 }}
                 autoClose={popupType === "error" ? 5000 : 3000}
             />
+
+            <style>{`
+                @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&display=swap');
+                @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+            `}</style>
         </div>
     );
 }

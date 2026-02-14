@@ -2,6 +2,7 @@
 
 import React from "react";
 import { useRouter, usePathname } from "next/navigation";
+import Image from "next/image";
 import type { LucideIcon } from "lucide-react";
 import {
     LayoutDashboard,
@@ -21,10 +22,11 @@ type NavItem = { path: string; label: string; icon: LucideIcon };
 
 export const navItems: NavItem[] = [
     { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard },       // Overview
-    { path: "/competetions", label: "Competetions", icon: Globe },           // Domain management
-    { path: "/enrolled-competetions", label: "Enrolled Competetions", icon: Users },               // Leads
+    { path: "/competetion", label: "Competetions", icon: Globe },           // Domain management
+    { path: "/my-registrations", label: "Enrolled Competetions", icon: Users },               // Leads
+    { path: "/calendar", label: "Taakra Calendar", icon: Users },               // Leads
     { path: "/support", label: "Support", icon: LifeBuoy },        // Help/support
-    { path: "/account", label: "Account", icon: Settings },        // Account/profile
+    { path: "/profile", label: "Profile", icon: Settings },        // Account/profile
 ];
 
 export default function Sidebar() {
@@ -47,12 +49,18 @@ export default function Sidebar() {
                 <div className="px-4 py-2">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                            <div className="w-8 h-8 bg-[rgb(var(--primary))] rounded-lg flex items-center justify-center">
-                                <span className="text-white font-bold text-sm">DX</span>
+                            <div className="w-8 h-8 rounded-lg flex items-center justify-center overflow-hidden ">
+                                <Image
+                                    src="/logo.png"
+                                    alt="Taakra Logo"
+                                    width={56}
+                                    height={56}
+                                    className="object-contain"
+                                />
                             </div>
                             <div>
-                                <h1 className="text-lg font-bold text-[rgb(var(--foreground))]">DevXcript</h1>
-                                <p className="text-xs text-[rgb(var(--text-muted))]">Student Portal</p>
+                                <h1 className="text-lg font-bold text-[rgb(var(--foreground))]">TAAKRA</h1>
+                                <p className="text-xs text-[rgb(var(--text-muted))]">User Portal</p>
                             </div>
                         </div>
                         <button

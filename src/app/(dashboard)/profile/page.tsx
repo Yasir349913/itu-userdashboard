@@ -61,7 +61,7 @@ export default function UserProfilePage() {
                 )}
 
                 {/* Danger Zone — no skeleton needed, always static */}
-                {!isInitialLoad && <DangerZone />}
+                {/* {!isInitialLoad && <DangerZone />} */}
             </div>
         </div>
     );

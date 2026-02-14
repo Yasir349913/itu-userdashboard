@@ -39,7 +39,7 @@ export default function DashboardPage() {
                     </h1>
                 </div>
 
-                <ViewToggle view={view} onChange={handleViewChange} />
+                {/* <ViewToggle view={view} onChange={handleViewChange} /> */}
             </div>
 
             {/* Each view is its own memoized subtree */}

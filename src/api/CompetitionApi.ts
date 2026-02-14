@@ -35,6 +35,29 @@ export interface RegistrationPayload {
     paymentScreenshot?: string;
 }
 
+export interface Registration {
+    _id: string;
+    leader?: string;
+    competition: Competition;
+    status?: string;
+    teamName?: string;
+    teamMembers?: TeamMember[];
+    paymentScreenshot?: string;
+    createdAt?: string;
+}
+
+export interface CalendarCompetition {
+    _id: string;
+    title: string;
+    category: string;
+    eventDate: string;
+    startTime: string;
+    endTime: string;
+    competitionType: "solo" | "team";
+    maxParticipants: number;
+    registrationOpen: boolean;
+}
+
 interface CompetitionListResponse {
     statusCode: number;
     data: {
@@ -50,6 +73,25 @@ interface RegistrationResponse {
     statusCode: number;
     data: {
         registration: any;
+    };
+    message: string;
+}
+
+interface MyRegistrationsResponse {
+    statusCode: number;
+    data: {
+        registrations: Registration[];
+        total: number;
+        page: number;
+        limit: number;
+    };
+    message: string;
+}
+
+interface CalendarResponse {
+    statusCode: number;
+    data: {
+        competitions: CalendarCompetition[];
     };
     message: string;
 }
@@ -80,10 +122,11 @@ export const competitionApi = {
         limit?: number;
         sort?: string;
         search?: string;
+        competitionType?: string;
     }) {
         try {
             const res = await API.get<CompetitionListResponse>(
-                "/competition",
+                "/competitions",
                 { params }
             );
 
@@ -99,11 +142,40 @@ export const competitionApi = {
     ) {
         try {
             const res = await API.post<RegistrationResponse>(
-                `/competition/register/${competitionId}`,
+                `/competitions/register/${competitionId}`,
                 payload
             );
 
             return res.data.data.registration;
+        } catch (error) {
+            handleApiError(error);
+        }
+    },
+
+    async getMyRegistrations(params?: {
+        page?: number;
+        limit?: number;
+        status?: string;
+    }) {
+        try {
+            const res = await API.get<MyRegistrationsResponse>(
+                "/competitions/my-registrations",
+                { params }
+            );
+
+            return res.data.data;
+        } catch (error) {
+            handleApiError(error);
+        }
+    },
+
+    async getCalendar() {
+        try {
+            const res = await API.get<CalendarResponse>(
+                "/competitions/calendar"
+            );
+
+            return res.data.data.competitions;
         } catch (error) {
             handleApiError(error);
         }

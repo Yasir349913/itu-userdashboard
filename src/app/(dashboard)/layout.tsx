@@ -6,6 +6,7 @@ import Header from "@/components/layout/Header";
 import Sidebar from "@/components/layout/SideBar";
 import { useAuthStore } from "@/store/auth.store";
 import { useUIStore } from "@/store/sidebar.store";
+import { connectSocket } from "@/lib/socket";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
     const router = useRouter();
@@ -17,6 +18,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         // Only set mounted flag after component mounts (allows hydration)
         setMounted(true);
     }, []);
+
+    // Connect socket when authenticated
+    useEffect(() => {
+        if (mounted && isAuthenticated && user) {
+            connectSocket();
+        }
+    }, [mounted, isAuthenticated, user]);
 
     useEffect(() => {
         // Check auth only after mounting to allow store hydration

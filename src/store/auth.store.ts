@@ -1,6 +1,7 @@
 import { authApi, User } from "@/api/AuthApi";
 import { create } from "zustand";
 import { devtools, persist } from "zustand/middleware";
+import { connectSocket, disconnectSocket } from "@/lib/socket";
 
 /* ============================
    STATE TYPE
@@ -70,6 +71,9 @@ export const useAuthStore = create<AuthState & AuthActions>()(
                         error: null,
                         fieldErrors: {},
                     });
+
+                    // Connect socket after successful registration
+                    connectSocket();
                 } catch (error: any) {
                     // Check if error contains field-specific errors
                     if (error.fieldErrors && typeof error.fieldErrors === 'object') {
@@ -104,6 +108,9 @@ export const useAuthStore = create<AuthState & AuthActions>()(
                         error: null,
                         fieldErrors: {},
                     });
+
+                    // Connect socket after successful login
+                    connectSocket();
                 } catch (error: any) {
                     if (error.fieldErrors && typeof error.fieldErrors === 'object') {
                         set({
@@ -136,6 +143,9 @@ export const useAuthStore = create<AuthState & AuthActions>()(
                         isLoading: false,
                         error: null,
                     });
+
+                    // Connect socket after successful Google login
+                    connectSocket();
                 } catch (error: any) {
                     set({
                         error: error.message,
@@ -154,6 +164,8 @@ export const useAuthStore = create<AuthState & AuthActions>()(
                     // even if backend fails, clear frontend
                 }
 
+                // Disconnect socket before clearing auth
+                disconnectSocket();
                 set({ ...initialState });
             },
 
@@ -170,6 +182,8 @@ export const useAuthStore = create<AuthState & AuthActions>()(
                CLEAR AUTH
             ============================ */
             clearAuth: () => {
+                // Disconnect socket when auth is cleared
+                disconnectSocket();
                 set({ ...initialState });
             },
 

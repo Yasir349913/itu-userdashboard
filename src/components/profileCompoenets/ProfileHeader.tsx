@@ -1,5 +1,6 @@
 import { useUserStore } from "@/store/user.store";
 import { memo, useCallback, useRef, useMemo } from "react";
+import { getImageUrl } from "@/lib/utils";
 
 // Stable date formatter — created once at module level
 const dateFormatter = new Intl.DateTimeFormat("en-US", {
@@ -74,9 +75,13 @@ const ProfileHeader = memo(function ProfileHeader() {
                         <div className="w-20 h-20 rounded-2xl border-4 border-white shadow-md overflow-hidden bg-primary-light flex items-center justify-center">
                             {profile.profileImage ? (
                                 <img
-                                    src={profile.profileImage}
+                                    src={getImageUrl(profile.profileImage)}
                                     alt={profile.fullName}
                                     className="w-full h-full object-cover"
+                                    onError={(e) => {
+                                        // Fallback to initials if image fails to load
+                                        e.currentTarget.style.display = 'none';
+                                    }}
                                 />
                             ) : (
                                 <span className="text-xl font-bold text-primary-dark">

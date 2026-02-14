@@ -71,14 +71,24 @@ function handleApiError(error: unknown): never {
 export const authApi = {
     async register(formData: FormData): Promise<AuthResponse["data"]> {
         try {
-            const res = await API.post<AuthResponse>("/auth/register", formData, {
-                headers: {
-                    "Content-Type": "multipart/form-data",
-                },
-            });
+            console.log("🚀 Sending registration request with FormData");
 
+            // Debug: Log FormData contents
+            for (let pair of formData.entries()) {
+                if (pair[1] instanceof File) {
+                    console.log(`  ${pair[0]}: [File: ${pair[1].name}, ${pair[1].size} bytes, ${pair[1].type}]`);
+                } else {
+                    console.log(`  ${pair[0]}: ${pair[1]}`);
+                }
+            }
+
+            // Don't manually set Content-Type - let browser set it with boundary parameter
+            const res = await API.post<AuthResponse>("/auth/register", formData);
+
+            console.log("✅ Registration successful:", res.data);
             return res.data.data;
         } catch (error) {
+            console.error("❌ Registration failed:", error);
             handleApiError(error);
         }
     },

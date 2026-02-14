@@ -1,4 +1,5 @@
 import { memo, useMemo } from "react";
+import { getImageUrl } from "@/lib/utils";
 
 interface WelcomeBannerProps {
     name: string;
@@ -14,11 +15,15 @@ const WelcomeBanner = memo(function WelcomeBanner({ name, avatar }: WelcomeBanne
             <div className="flex items-center gap-4">
                 {avatar ? (
                     <img
-                        src={avatar}
+                        src={getImageUrl(avatar) || ''}
                         alt={name}
                         width={48}
                         height={48}
                         className="w-12 h-12 rounded-full object-cover border-2 border-white/20"
+                        onError={(e) => {
+                            // Fallback to initials if image fails to load
+                            e.currentTarget.style.display = 'none';
+                        }}
                     />
                 ) : (
                     <div className="w-12 h-12 rounded-full bg-white/10 border-2 border-white/20 flex items-center justify-center text-white font-bold text-lg">

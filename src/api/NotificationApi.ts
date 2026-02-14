@@ -9,7 +9,7 @@ export interface Notification {
     _id: string;
     title: string;
     message: string;
-    type: "system" | "competition" | "chat";
+    type: "system" | "competition" | "chat" | "approval" | "rejection";
     relatedCompetition?: string | null;
     isRead: boolean;
     createdAt: string;
@@ -48,7 +48,7 @@ export const notificationApi = {
     async getNotifications(onlyUnread = false) {
         try {
             const res = await API.get<NotificationListResponse>(
-                "/notification",
+                "/notifications",
                 {
                     params: { onlyUnread },
                 }
@@ -63,7 +63,7 @@ export const notificationApi = {
     async getUnread() {
         try {
             const res = await API.get<NotificationListResponse>(
-                "/notification/unread"
+                "/notifications/unread"
             );
 
             return {
@@ -77,7 +77,7 @@ export const notificationApi = {
 
     async markAsRead(id: string) {
         try {
-            await API.put(`/notification/${id}/read`);
+            await API.put(`/notifications/${id}/read`);
             return id;
         } catch (error) {
             handleError(error);
@@ -86,7 +86,7 @@ export const notificationApi = {
 
     async markAllAsRead() {
         try {
-            await API.put("/notification/mark-all/read");
+            await API.put("/notifications/mark-all/read");
         } catch (error) {
             handleError(error);
         }

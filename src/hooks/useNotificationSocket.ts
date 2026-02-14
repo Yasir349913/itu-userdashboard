@@ -7,19 +7,43 @@ export const useNotificationSocket = () => {
     const user = useAuthStore((s) => s.user);
     const addRealtime =
         useNotificationStore((s) => s.addNotificationRealtime);
+    const fetchUnreadCount =
+        useNotificationStore((s) => s.fetchUnreadCount);
 
     useEffect(() => {
         const socket = getSocket();
-        if (!socket || !user?._id) return;
+        if (!socket || !user?._id) {
+            console.log("⚠️ Socket not ready or user not found", { socket: !!socket, userId: user?._id });
+            return;
+        }
 
-        socket.emit("join-user-room", user._id);
+        // Wait for socket connection before joining room
+        const joinRoom = () => {
+            console.log("✅ Joining user notification room:", user._id);
+            socket.emit("join-user-room", user._id);
 
-        socket.on("notification", (data: any) => {
+            // Re-fetch unread count on reconnection to sync any missed notifications
+            fetchUnreadCount();
+        };
+
+        if (socket.connected) {
+            joinRoom();
+        } else {
+            socket.on("connect", joinRoom);
+        }
+
+        // Listen for notifications
+        const handleNotification = (data: any) => {
+            console.log("🔔 New notification received:", data);
             addRealtime(data);
-        });
+        };
+
+        socket.on("notification", handleNotification);
 
         return () => {
-            socket.off("notification");
+            console.log("🔌 Cleaning up notification socket");
+            socket.off("notification", handleNotification);
+            socket.off("connect", joinRoom);
         };
-    }, [user?._id]);
+    }, [user?._id, addRealtime, fetchUnreadCount]);
 };

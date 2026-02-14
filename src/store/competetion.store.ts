@@ -1,4 +1,10 @@
-import { Competition, competitionApi, RegistrationPayload } from "@/api/CompetitionApi";
+import {
+    Competition,
+    CalendarCompetition,
+    competitionApi,
+    Registration,
+    RegistrationPayload,
+} from "@/api/CompetitionApi";
 import { create } from "zustand";
 import { devtools } from "zustand/middleware";
 
@@ -13,8 +19,17 @@ interface CompetitionState {
     page: number;
     limit: number;
 
+    registrations: Registration[];
+    registrationsTotal: number;
+    registrationsPage: number;
+    registrationsLimit: number;
+
+    calendar: CalendarCompetition[];
+    isLoadingCalendar: boolean;
+
     isLoading: boolean;
     isRegistering: boolean;
+    isLoadingRegistrations: boolean;
 
     error: string | null;
 }
@@ -29,7 +44,16 @@ interface CompetitionActions {
         limit?: number;
         sort?: string;
         search?: string;
+        competitionType?: string;
     }) => Promise<void>;
+
+    fetchMyRegistrations: (params?: {
+        page?: number;
+        limit?: number;
+        status?: string;
+    }) => Promise<void>;
+
+    fetchCalendar: () => Promise<void>;
 
     register: (
         competitionId: string,
@@ -49,8 +73,15 @@ const initialState: CompetitionState = {
     total: 0,
     page: 1,
     limit: 10,
+    registrations: [],
+    registrationsTotal: 0,
+    registrationsPage: 1,
+    registrationsLimit: 10,
+    calendar: [],
+    isLoadingCalendar: false,
     isLoading: false,
     isRegistering: false,
+    isLoadingRegistrations: false,
     error: null,
 };
 
@@ -90,6 +121,55 @@ export const useCompetitionStore =
             },
 
             /* ============================
+               FETCH MY REGISTRATIONS
+            ============================ */
+            fetchMyRegistrations: async (params) => {
+                if (get().isLoadingRegistrations) return;
+
+                set({ isLoadingRegistrations: true, error: null });
+
+                try {
+                    const data = await competitionApi.getMyRegistrations(params);
+
+                    set({
+                        registrations: data.registrations,
+                        registrationsTotal: data.total,
+                        registrationsPage: data.page,
+                        registrationsLimit: data.limit,
+                        isLoadingRegistrations: false,
+                    });
+                } catch (error: any) {
+                    set({
+                        error: error.message,
+                        isLoadingRegistrations: false,
+                    });
+                }
+            },
+
+            /* ============================
+               FETCH CALENDAR
+            ============================ */
+            fetchCalendar: async () => {
+                if (get().isLoadingCalendar) return;
+
+                set({ isLoadingCalendar: true, error: null });
+
+                try {
+                    const competitions = await competitionApi.getCalendar();
+
+                    set({
+                        calendar: competitions,
+                        isLoadingCalendar: false,
+                    });
+                } catch (error: any) {
+                    set({
+                        error: error.message,
+                        isLoadingCalendar: false,
+                    });
+                }
+            },
+
+            /* ============================
                REGISTER COMPETITION
             ============================ */
             register: async (competitionId, payload) => {
@@ -102,6 +182,10 @@ export const useCompetitionStore =
                         competitionId,
                         payload
                     );
+
+                    // Refetch registrations and competitions after successful registration
+                    await get().fetchMyRegistrations();
+                    await get().fetchCompetitions();
 
                     set({ isRegistering: false });
                 } catch (error: any) {

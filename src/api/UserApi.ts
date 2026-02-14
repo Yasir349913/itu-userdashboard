@@ -46,7 +46,7 @@ function handleApiError(error: unknown): never {
 export const userApi = {
     async getProfile(): Promise<UserProfile> {
         try {
-            const res = await API.get<ProfileResponse>("/user/profile");
+            const res = await API.get<ProfileResponse>("/users/profile");
             return res.data.data.user;
         } catch (error) {
             handleApiError(error);
@@ -56,7 +56,7 @@ export const userApi = {
     async updateProfile(formData: FormData): Promise<UserProfile> {
         try {
             const res = await API.put<ProfileResponse>(
-                "/user/profile",
+                "/users/profile",
                 formData,
                 {
                     headers: {
@@ -77,7 +77,7 @@ export const userApi = {
         confirmPassword: string
     ): Promise<void> {
         try {
-            await API.put("/user/update-password", {
+            await API.put("/users/update-password", {
                 currentPassword,
                 newPassword,
                 confirmPassword,

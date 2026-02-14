@@ -9,6 +9,7 @@ import { devtools } from "zustand/middleware";
 interface ChatState {
     room: ChatRoom | null;
     messages: ChatMessage[];
+    total: number;
 
     unreadCount: number;
 
@@ -41,6 +42,7 @@ export const useChatStore =
         devtools((set, get) => ({
             room: null,
             messages: [],
+            total: 0,
             unreadCount: 0,
             isLoading: false,
             isSending: false,
@@ -54,6 +56,12 @@ export const useChatStore =
                     const room = await chatApi.getMyRoom();
                     set({ room });
                 } catch (error: any) {
+                    const errorMsg = error?.message?.toLowerCase() || "";
+                    if (errorMsg.includes("chat room not found") || errorMsg.includes("not found")) {
+                        // No room yet — this is normal on first signup
+                        set({ room: null, error: null });
+                        return;
+                    }
                     set({ error: error.message });
                 }
             },
@@ -64,17 +72,15 @@ export const useChatStore =
             fetchMessages: async (page = 1) => {
                 const room = get().room;
                 if (!room) return;
-
                 set({ isLoading: true });
-
                 try {
                     const data = await chatApi.getMessages(room._id, page);
-
                     set({
                         messages:
                             page === 1
                                 ? data.messages
                                 : [...data.messages, ...get().messages],
+                        total: data.total, // ← ADD THIS LINE
                         isLoading: false,
                     });
                 } catch (error: any) {
@@ -83,21 +89,46 @@ export const useChatStore =
             },
 
             /* ============================
-               SEND MESSAGE (Optimistic)
+               SEND MESSAGE
             ============================ */
             sendMessage: async (message) => {
                 if (!message.trim()) return;
 
+                console.log("📤 Sending message:", message);
                 set({ isSending: true });
 
                 try {
                     const chat = await chatApi.sendMessage(message);
+                    console.log("✅ Message sent successfully:", chat);
 
-                    set((state) => ({
-                        messages: [...state.messages, chat],
-                        isSending: false,
-                    }));
+                    // Optimistically add own message immediately
+                    // (socket echo will be deduped by the _id check)
+                    const state = get();
+                    const exists = state.messages.some((m) => m._id === chat._id);
+
+                    if (!exists) {
+                        console.log("➕ Adding own message optimistically");
+                        set((s) => ({ messages: [...s.messages, chat] }));
+                    } else {
+                        console.log("⚠️ Message already exists (from socket?)");
+                    }
+
+                    // Fetch room if it didn't exist yet
+                    if (!get().room) {
+                        console.log("🔄 Fetching room...");
+                        try {
+                            const room = await chatApi.getMyRoom();
+                            set({ room });
+                        } catch (roomError: any) {
+                            if (!roomError?.message?.toLowerCase().includes("not found")) {
+                                set({ error: roomError.message });
+                            }
+                        }
+                    }
+
+                    set({ isSending: false });
                 } catch (error: any) {
+                    console.error("❌ Error sending message:", error);
                     set({ error: error.message, isSending: false });
                 }
             },
@@ -106,14 +137,20 @@ export const useChatStore =
                REALTIME INSERT
             ============================ */
             addRealtimeMessage: (message) => {
-                const exists = get().messages.find(
-                    (m) => m._id === message._id
-                );
-                if (exists) return;
+                console.log("📥 Adding real-time message to store:", message);
+                set((state) => {
+                    // Check if message already exists
+                    const exists = state.messages.some((m) => m._id === message._id);
+                    if (exists) {
+                        console.log("⚠️ Message already exists, skipping:", message._id);
+                        return state;
+                    }
 
-                set((state) => ({
-                    messages: [...state.messages, message],
-                }));
+                    console.log("✅ Message added to store");
+                    return {
+                        messages: [...state.messages, message],
+                    };
+                });
             },
 
             /* ============================

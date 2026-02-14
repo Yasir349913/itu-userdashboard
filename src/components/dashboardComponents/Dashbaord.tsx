@@ -126,7 +126,7 @@ const UserDashboard = memo(function UserDashboard() {
             {/* Chart + Activity row */}
             <div className="grid grid-cols-[1fr_360px] gap-3.5">
                 {/* Monthly spend chart */}
-                <div className="bg-white rounded-2xl p-5 border border-snow-soft shadow-sm flex flex-col gap-4">
+                {/* <div className="bg-white rounded-2xl p-5 border border-snow-soft shadow-sm flex flex-col gap-4">
                     <div className="flex items-start justify-between">
                         <div>
                             <p className="text-[10px] font-mono tracking-widest text-primary">
@@ -155,17 +155,17 @@ const UserDashboard = memo(function UserDashboard() {
                             </div>
                         ))}
                     </div>
-                </div>
+                </div> */}
 
                 {/* Activity feed */}
-                <ActivityFeed
+                {/* <ActivityFeed
                     items={[
                         { label: `Approved registrations: ${approvedRegistrations}`, time: "Just now", icon: "✅" },
                         { label: `Pending registrations: ${pendingRegistrations}`, time: "Just now", icon: "⏳" },
                         { label: `Rejected registrations: ${rejectedRegistrations}`, time: "Just now", icon: "❌" },
                         { label: `Enrolled competitions: ${totalEnrolledCompetitions}`, time: "Just now", icon: "🏁" },
                     ]}
-                />
+                /> */}
             </div>
         </div>
     );
