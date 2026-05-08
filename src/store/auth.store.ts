@@ -1,222 +1,118 @@
-import { authApi, User } from "@/api/AuthApi";
-import { create } from "zustand";
-import { devtools, persist } from "zustand/middleware";
-import { connectSocket, disconnectSocket } from "@/lib/socket";
+"use client";
 
-/* ============================
-   STATE TYPE
-============================ */
+import { create } from "zustand";
+import { persist, createJSONStorage } from "zustand/middleware";
+import { authApi, User } from "@/api/AuthApi";
+import { adminAuthApi } from "@/api/AdminAuthApi";
+
+export type AuthUser = User & {
+    user_type: "user" | "admin";
+};
 
 interface AuthState {
-    user: User | null;
+    user: AuthUser | null;
     accessToken: string | null;
-    isAuthenticated: boolean;
     isLoading: boolean;
     error: string | null;
     fieldErrors: Record<string, string>;
-}
+    isAuthenticated: boolean;
 
-/* ============================
-   ACTION TYPE
-============================ */
+    _hasHydrated: boolean;
+    setHasHydrated: (val: boolean) => void;
 
-interface AuthActions {
-    register: (formData: FormData) => Promise<void>;
     login: (email: string, password: string) => Promise<void>;
+    adminLogin: (email: string, password: string) => Promise<void>; // ← admin-only login
     googleLogin: (code: string) => Promise<void>;
     logout: () => Promise<void>;
-    setAccessToken: (token: string) => void;
+    register: (formData: FormData) => Promise<void>;
     clearAuth: () => void;
     clearError: () => void;
-    setFieldErrors: (errors: Record<string, string>) => void;
     clearFieldErrors: () => void;
 }
 
-/* ============================
-   INITIAL STATE
-============================ */
-
-const initialState: AuthState = {
-    user: null,
-    accessToken: null,
-    isAuthenticated: false,
-    isLoading: false,
-    error: null,
-    fieldErrors: {},
-};
-
-/* ============================
-   STORE
-============================ */
-
-export const useAuthStore = create<AuthState & AuthActions>()(
+export const useAuthStore = create<AuthState>()(
     persist(
-        devtools((set, get) => ({
-            ...initialState,
+        (set) => ({
+            user: null,
+            accessToken: null,
+            isLoading: false,
+            error: null,
+            fieldErrors: {},
+            isAuthenticated: false,
+            _hasHydrated: false,
 
-            /* ============================
-               REGISTER
-            ============================ */
+            setHasHydrated: (val) => set({ _hasHydrated: val }),
+
+            /* ─── User Register ─────────────────────────── */
             register: async (formData) => {
                 set({ isLoading: true, error: null, fieldErrors: {} });
-
                 try {
                     const { user, accessToken } = await authApi.register(formData);
-
-                    set({
-                        user,
-                        accessToken,
-                        isAuthenticated: true,
-                        isLoading: false,
-                        error: null,
-                        fieldErrors: {},
-                    });
-
-                    // Connect socket after successful registration
-                    connectSocket();
-                } catch (error: any) {
-                    // Check if error contains field-specific errors
-                    if (error.fieldErrors && typeof error.fieldErrors === 'object') {
-                        set({
-                            fieldErrors: error.fieldErrors,
-                            error: null, // Don't show generic error if field errors exist
-                            isLoading: false,
-                        });
+                    set({ user: user as AuthUser, accessToken, isAuthenticated: true, isLoading: false, error: null, fieldErrors: {} });
+                } catch (err: any) {
+                    if (err.fieldErrors) {
+                        set({ fieldErrors: err.fieldErrors, error: null, isLoading: false });
                     } else {
-                        set({
-                            error: error.message,
-                            isLoading: false,
-                        });
+                        set({ error: err.message || "Registration failed", isLoading: false, isAuthenticated: false });
                     }
                 }
             },
 
-            /* ============================
-               LOGIN
-            ============================ */
+            /* ─── User Login ────────────────────────────── */
             login: async (email, password) => {
                 set({ isLoading: true, error: null, fieldErrors: {} });
-
                 try {
                     const { user, accessToken } = await authApi.login(email, password);
-
-                    set({
-                        user,
-                        accessToken,
-                        isAuthenticated: true,
-                        isLoading: false,
-                        error: null,
-                        fieldErrors: {},
-                    });
-
-                    // Connect socket after successful login
-                    connectSocket();
-                } catch (error: any) {
-                    if (error.fieldErrors && typeof error.fieldErrors === 'object') {
-                        set({
-                            fieldErrors: error.fieldErrors,
-                            error: null, // Don't show generic error if field errors exist
-                            isLoading: false,
-                        });
-                    } else {
-                        set({
-                            error: error.message,
-                            isLoading: false,
-                        });
-                    }
+                    set({ user: user as AuthUser, accessToken, isAuthenticated: true, isLoading: false, error: null, fieldErrors: {} });
+                } catch (err: any) {
+                    set({ error: err.message || "Login failed", isLoading: false, isAuthenticated: false });
                 }
             },
 
-            /* ============================
-               GOOGLE LOGIN
-            ============================ */
+            /* ─── Admin Login (uses AdminAuthApi — blocks non-admins) ─── */
+            adminLogin: async (email, password) => {
+                set({ isLoading: true, error: null, fieldErrors: {} });
+                try {
+                    const { user, accessToken } = await adminAuthApi.login(email, password);
+                    set({ user: user as AuthUser, accessToken, isAuthenticated: true, isLoading: false, error: null, fieldErrors: {} });
+                } catch (err: any) {
+                    set({ error: err.message || "Login failed", isLoading: false, isAuthenticated: false });
+                }
+            },
+
+            /* ─── Google Login ──────────────────────────── */
             googleLogin: async (code) => {
                 set({ isLoading: true, error: null });
-
                 try {
                     const { user, accessToken } = await authApi.googleLogin(code);
-
-                    set({
-                        user,
-                        accessToken,
-                        isAuthenticated: true,
-                        isLoading: false,
-                        error: null,
-                    });
-
-                    // Connect socket after successful Google login
-                    connectSocket();
-                } catch (error: any) {
-                    set({
-                        error: error.message,
-                        isLoading: false,
-                    });
+                    set({ user: user as AuthUser, accessToken, isAuthenticated: true, isLoading: false, error: null });
+                } catch (err: any) {
+                    set({ error: err.message || "Google login failed", isLoading: false });
                 }
             },
 
-            /* ============================
-               LOGOUT
-            ============================ */
+            /* ─── Logout ────────────────────────────────── */
             logout: async () => {
-                try {
-                    await authApi.logout();
-                } catch {
-                    // even if backend fails, clear frontend
-                }
-
-                // Disconnect socket before clearing auth
-                disconnectSocket();
-                set({ ...initialState });
-            },
-
-            /* ============================
-               TOKEN SETTER
-            ============================ */
-            setAccessToken: (token) => {
-                if (get().accessToken !== token) {
-                    set({ accessToken: token });
+                try { await authApi.logout(); } finally {
+                    set({ user: null, accessToken: null, isAuthenticated: false, error: null, fieldErrors: {} });
                 }
             },
 
-            /* ============================
-               CLEAR AUTH
-            ============================ */
-            clearAuth: () => {
-                // Disconnect socket when auth is cleared
-                disconnectSocket();
-                set({ ...initialState });
-            },
-
-            /* ============================
-               CLEAR ERROR
-            ============================ */
-            clearError: () => {
-                if (get().error) {
-                    set({ error: null });
-                }
-            },
-
-            /* ============================
-               SET FIELD ERRORS
-            ============================ */
-            setFieldErrors: (errors) => {
-                set({ fieldErrors: errors });
-            },
-
-            /* ============================
-               CLEAR FIELD ERRORS
-            ============================ */
-            clearFieldErrors: () => {
-                set({ fieldErrors: {} });
-            },
-        })),
+            clearAuth: () => set({ user: null, accessToken: null, isAuthenticated: false, error: null, fieldErrors: {} }),
+            clearError: () => set({ error: null }),
+            clearFieldErrors: () => set({ fieldErrors: {} }),
+        }),
         {
             name: "auth-storage",
+            storage: createJSONStorage(() => localStorage),
             partialize: (state) => ({
                 user: state.user,
                 accessToken: state.accessToken,
                 isAuthenticated: state.isAuthenticated,
             }),
+            onRehydrateStorage: () => (state) => {
+                state?.setHasHydrated(true);
+            },
         }
     )
 );

@@ -98,20 +98,16 @@ function handleApiError(error: unknown): never {
 export const chatApi = {
     async getMyRoom(): Promise<ChatRoom> {
         try {
-            const res = await API.get<RoomResponse>("/chat/my-room");
+            const res = await API.get<RoomResponse>("/support/my-room"); // ✅
             return res.data.data.room;
         } catch (error) {
             handleApiError(error);
         }
     },
 
-    async getMessages(
-        roomId: string,
-        page = 1,
-        limit = 20,
-    ): Promise<{ messages: ChatMessage[]; total: number; page: number; limit: number }> {
+    async getMessages(roomId: string, page = 1, limit = 20) {
         try {
-            const res = await API.get<MessagesResponse>(`/chat/room/${roomId}`, {
+            const res = await API.get<MessagesResponse>(`/support/room/${roomId}/messages`, { // ✅
                 params: { page, limit },
             });
             return res.data.data;
@@ -122,7 +118,7 @@ export const chatApi = {
 
     async sendMessage(message: string): Promise<ChatMessage> {
         try {
-            const res = await API.post<SendMessageResponse>("/chat/send", { message });
+            const res = await API.post<SendMessageResponse>("/support/send", { message }); // ✅
             return res.data.data.chat;
         } catch (error) {
             handleApiError(error);
@@ -131,7 +127,7 @@ export const chatApi = {
 
     async markAsRead(roomId: string): Promise<void> {
         try {
-            await API.get(`/chat/read/${roomId}`);
+            await API.put(`/support/room/${roomId}/read`); // ✅ PUT not GET
         } catch (error) {
             handleApiError(error);
         }
@@ -139,7 +135,7 @@ export const chatApi = {
 
     async getUnreadCount(): Promise<number> {
         try {
-            const res = await API.get<UnreadResponse>("/chat/unread/count");
+            const res = await API.get<UnreadResponse>("/support/unread/count"); // ✅
             return res.data.data.unreadCount;
         } catch (error) {
             handleApiError(error);
